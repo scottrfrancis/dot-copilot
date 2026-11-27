@@ -29,12 +29,15 @@ Each file in `copilot/` has a 1:1 mapping to a Claude Code equivalent:
 
 ## Development Guidelines
 
-This repository is **fully self-contained**. It **does not require Claude Code, a local `dot-claude` checkout, or `~/.claude/` to be installed** — at authoring time or runtime. `copilot/` holds the complete, authoritative content; nothing is fetched from or synced out of `~/.claude/`. The `~/.claude/` names in the mapping table above are a *conceptual* Claude-Code equivalence for readers familiar with that setup, not a dependency.
+This repository is **self-contained at runtime**. The installed configuration **does not require Claude Code, a local `dot-claude` checkout, or `~/.claude/` to be present**. `copilot/` holds the complete, authoritative content; nothing is fetched from or synced out of `~/.claude/`. The `~/.claude/` names in the mapping table above are a *conceptual* Claude-Code equivalence for readers familiar with that setup, not a dependency.
+
+**Doctrine is the exception.** Blocks delimited by `<!-- <block>: begin -->` … `<!-- <block>: end -->` are authored in `dot-claude` and propagated here by `dot-claude/bin/doctrine.sh`. Edit them there, not here — a local edit is overwritten on the next sync. Everything else in this repo is authored locally, and nothing about this affects **runtime**: the installed artifacts still require no `~/.claude/` present.
+
 
 - Follow `copilot/instructions/conventional-commits.instructions.md` for commit messages
 - Follow `copilot/instructions/shell-scripts.instructions.md` for any bash scripts
 - Follow `copilot/instructions/readme-documentation.instructions.md` for documentation
-- `copilot/` is the source of truth. Edit content here directly; do not treat any other repo as upstream.
+- `copilot/` is the source of truth for this repo's own content. Edit it here directly. The one exception is marker-delimited doctrine blocks, which come from `dot-claude` (see **Doctrine** above).
 - Instructions files use YAML frontmatter with `applyTo` glob patterns
 - Agent files use YAML frontmatter with `name`, `description`, and `tools` arrays
 
