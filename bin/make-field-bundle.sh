@@ -8,9 +8,10 @@
 # the chunk .txt files to email, MANIFEST.txt, and BOOTSTRAP-email-body.txt (paste
 # into the first email — it can't ride inside the zip it reconstructs).
 #
-# Identity scrub gate: if ~/.config/field-kit.scrublist exists (one case-insensitive
-# pattern per line: client names, hostnames, usernames), any hit in the staged
-# bundle aborts the build. The scrublist itself is never committed anywhere.
+# Identity scrub gate (bin/scrub-gate.sh): if ~/.config/field-kit.scrublist exists
+# (client names, hostnames, usernames; one case-insensitive extended regex per
+# line, matched as a whole word, '#' comments allowed after an entry), any hit in
+# the staged bundle aborts the build. The scrublist is never committed anywhere.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -66,23 +67,8 @@ if [ -n "${PATTERNS_PAYLOAD:-}" ] && [ -d "${PATTERNS_PAYLOAD}" ]; then
 fi
 
 echo "==> identity scrub gate"
-if [ -f "$SCRUBLIST" ]; then
-  HITS=0; NPAT=0
-  while IFS= read -r pattern; do
-    # skip blank lines and # comments so the scrublist can be self-documenting
-    case "$pattern" in ""|"#"*) continue ;; esac
-    NPAT=$((NPAT + 1))
-    if grep -riIl -- "$pattern" "$KIT" >/dev/null 2>&1; then
-      echo "SCRUB HIT: pattern '$pattern' found in:" >&2
-      grep -riIl -- "$pattern" "$KIT" >&2
-      HITS=1
-    fi
-  done < "$SCRUBLIST"
-  [ "$HITS" = "0" ] || { echo "make-field-bundle: ABORTED — scrub the files above" >&2; exit 2; }
-  echo "    clean against $NPAT pattern(s)"
-else
-  echo "    WARNING: no scrublist at $SCRUBLIST — identity gate SKIPPED" >&2
-fi
+bash "$REPO_DIR/bin/scrub-gate.sh" "$KIT" "$SCRUBLIST" \
+  || { echo "make-field-bundle: ABORTED, scrub the files above" >&2; exit 2; }
 
 echo "==> bundle self-test"
 ( cd "$KIT" && python3 probe.py --self-test )
